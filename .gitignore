@@ -153,3 +153,6 @@ data/*.sqlite
 archive/
 tmp/
 assets/logo.png
+.env
+test_*.py
+check_*.py
