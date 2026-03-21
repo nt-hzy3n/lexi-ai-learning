@@ -6,15 +6,33 @@ import time
 from gtts import gTTS
 import io
 
+@st.cache_resource
 def configure_ai():
     try:
         api_key = st.secrets["GENAI_API_KEY"]
         genai.configure(api_key=api_key)
-        models = [m.name for m in genai.list_models() if 'generateContent' in m.supported_generation_methods]
-        for m in models:
-            if 'gemini-1.5-flash' in m:
+        
+        # Get all models that support generation
+        all_models = [m.name for m in genai.list_models() if 'generateContent' in m.supported_generation_methods]
+        
+        # Priority list for stability and quota
+        priority_keywords = ['gemini-flash-latest', 'gemini-1.5-flash', 'gemini-2.0-flash']
+        
+        for kw in priority_keywords:
+            for m in all_models:
+                if kw in m:
+                    return genai.GenerativeModel(m)
+        
+        # Fallback to any flash model
+        for m in all_models:
+            if 'flash' in m.lower():
                 return genai.GenerativeModel(m)
-        return genai.GenerativeModel(models[0]) if models else None
+                
+        # Last resort fallback to the very first available model
+        if all_models:
+            return genai.GenerativeModel(all_models[0])
+            
+        return None
     except:
         return None
 
